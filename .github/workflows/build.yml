@@ -1,0 +1,42 @@
+
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'DNotes-ready-to-upload.zip'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract DNotes project
+        run: |
+          unzip -q DNotes-ready-to-upload.zip
+          chmod +x DNotes/gradlew
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Release APK
+        run: |
+          ./DNotes/gradlew -p DNotes :app:assembleRelease --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DNotes-Release-APK
+          path: DNotes/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
